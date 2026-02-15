@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu Viewer</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0f1117;--surface:#1a1d27;--card:#222633;--card-hover:#2a2e3d;
+    --border:#2e3345;--text:#e2e4eb;--muted:#8b8fa3;--accent:#6c5ce7;
+    --green:#00b894;--orange:#fdcb6e;--red:#e17055;--blue:#74b9ff;
+    --pink:#fd79a8;--teal:#00cec9;--radius:12px;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh}
+
+  /* ---------- header ---------- */
+  .header{background:var(--surface);border-bottom:1px solid var(--border);
+    padding:20px 24px;position:sticky;top:0;z-index:100;
+    backdrop-filter:blur(12px)}
+  .header h1{font-size:1.4rem;font-weight:700;margin-bottom:14px}
+  .header h1 span{color:var(--accent)}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .search-box{flex:1 1 220px;position:relative}
+  .search-box input{width:100%;padding:10px 14px 10px 38px;border-radius:8px;
+    border:1px solid var(--border);background:var(--bg);color:var(--text);
+    font-size:.9rem;outline:none;transition:border .2s}
+  .search-box input:focus{border-color:var(--accent)}
+  .search-box svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    width:16px;height:16px;color:var(--muted)}
+  select{padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+    background:var(--bg);color:var(--text);font-size:.85rem;cursor:pointer;outline:none}
+  select:focus{border-color:var(--accent)}
+
+  /* ---------- stats bar ---------- */
+  .stats{display:flex;gap:16px;flex-wrap:wrap;padding:14px 24px;
+    background:var(--surface);border-bottom:1px solid var(--border);font-size:.82rem;color:var(--muted)}
+  .stats b{color:var(--text)}
+
+  /* ---------- grid ---------- */
+  .grid{display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+    gap:16px;padding:20px 24px;max-width:1440px;margin:0 auto}
+
+  /* ---------- card ---------- */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:18px 20px;display:flex;flex-direction:column;gap:10px;
+    transition:transform .15s,box-shadow .15s,border-color .15s;cursor:default}
+  .card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.35);
+    border-color:var(--accent)}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .card-name{font-size:1.05rem;font-weight:600}
+  .card-price{font-size:1.05rem;font-weight:700;color:var(--green);white-space:nowrap}
+  .card-restaurant{font-size:.78rem;color:var(--muted)}
+  .card-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:.78rem;color:var(--muted)}
+  .card-meta span{display:inline-flex;align-items:center;gap:3px}
+
+  /* ---------- badges ---------- */
+  .badges{display:flex;flex-wrap:wrap;gap:5px}
+  .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:.7rem;
+    font-weight:600;letter-spacing:.02em;border:1px solid transparent}
+  .badge-veg{background:rgba(0,184,148,.15);color:var(--green);border-color:rgba(0,184,148,.3)}
+  .badge-vegan{background:rgba(0,206,201,.15);color:var(--teal);border-color:rgba(0,206,201,.3)}
+  .badge-gf{background:rgba(253,203,110,.12);color:var(--orange);border-color:rgba(253,203,110,.3)}
+  .badge-cat{background:rgba(108,92,231,.12);color:var(--accent);border-color:rgba(108,92,231,.3)}
+  .badge-allergen{background:rgba(225,112,85,.12);color:var(--red);border-color:rgba(225,112,85,.3)}
+  .badge-tag{background:rgba(116,185,255,.1);color:var(--blue);border-color:rgba(116,185,255,.25)}
+  .badge-spicy{background:rgba(253,121,168,.12);color:var(--pink);border-color:rgba(253,121,168,.3)}
+
+  /* ---------- popularity bar ---------- */
+  .pop-bar{height:4px;border-radius:2px;background:var(--border);overflow:hidden;margin-top:auto}
+  .pop-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--blue));
+    transition:width .3s}
+
+  /* ---------- empty state ---------- */
+  .empty{text-align:center;padding:80px 24px;color:var(--muted);font-size:1.1rem}
+
+  /* ---------- responsive ---------- */
+  @media(max-width:640px){
+    .grid{grid-template-columns:1fr;padding:12px}
+    .header{padding:14px 12px}
+    .stats{padding:10px 12px}
+    .controls{flex-direction:column}
+    .search-box{flex:1 1 100%}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span>Menu</span> Viewer</h1>
+  <div class="controls">
+    <div class="search-box">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+           stroke="currentColor" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input id="search" type="text" placeholder="Search dishes, restaurants, tags...">
+    </div>
+    <select id="filterCat">
+      <option value="">All categories</option>
+      <option value="main">Mains</option>
+      <option value="side">Sides</option>
+      <option value="drink">Drinks</option>
+      <option value="dessert">Desserts</option>
+    </select>
+    <select id="filterDiet">
+      <option value="">Any diet</option>
+      <option value="vegetarian">Vegetarian</option>
+      <option value="vegan">Vegan</option>
+      <option value="gf">Gluten-free</option>
+    </select>
+    <select id="filterRest">
+      <option value="">All restaurants</option>
+    </select>
+    <select id="sortBy">
+      <option value="name">Sort: Name</option>
+      <option value="price-asc">Sort: Price low</option>
+      <option value="price-desc">Sort: Price high</option>
+      <option value="popularity">Sort: Popular</option>
+      <option value="calories">Sort: Calories</option>
+    </select>
+  </div>
+</div>
+<div class="stats" id="stats"></div>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" hidden>No dishes match your filters.</div>
+
+<script src="menu_data.js"></script>
+<script>
+let allDishes = [];
+let restMap   = {};
+
+function parseDish(d) {
+  return {
+    ...d,
+    vegetarian: !!d.vegetarian,
+    vegan:      !!d.vegan,
+    gluten_free:!!d.gluten_free,
+    allergens:  typeof d.allergens === "string" ? JSON.parse(d.allergens) : (d.allergens || []),
+    tags:       typeof d.tags === "string"      ? JSON.parse(d.tags)      : (d.tags || []),
+  };
+}
+
+/* ---- rendering ---- */
+function spicyLabel(level) {
+  if (!level) return "";
+  const heat = ["", "Mild", "Medium", "Hot"];
+  const dots = "\u{1F336}".repeat(level);
+  return `${dots} ${heat[level] || ""}`;
+}
+
+function renderCard(d) {
+  const rest = restMap[d.restaurant_id];
+  const restName = rest ? rest.name : d.restaurant_id;
+  const cuisine  = rest ? rest.cuisine : "";
+
+  let badges = "";
+  badges += `<span class="badge badge-cat">${d.category}</span>`;
+  if (d.vegan)       badges += `<span class="badge badge-vegan">Vegan</span>`;
+  else if (d.vegetarian) badges += `<span class="badge badge-veg">Vegetarian</span>`;
+  if (d.gluten_free) badges += `<span class="badge badge-gf">GF</span>`;
+  for (const a of d.allergens)
+    badges += `<span class="badge badge-allergen">${a}</span>`;
+  if (d.spicy_level)
+    badges += `<span class="badge badge-spicy">${spicyLabel(d.spicy_level)}</span>`;
+  for (const t of d.tags)
+    badges += `<span class="badge badge-tag">${t}</span>`;
+
+  return `
+    <div class="card">
+      <div class="card-top">
+        <div class="card-name">${d.name}</div>
+        <div class="card-price">${d.price} EGP</div>
+      </div>
+      <div class="card-restaurant">${restName}${cuisine ? " &middot; " + cuisine : ""}</div>
+      <div class="badges">${badges}</div>
+      <div class="card-meta">
+        <span>${d.calories} kcal</span>
+        <span>&middot;</span>
+        <span>Pop ${d.popularity}%</span>
+      </div>
+      <div class="pop-bar"><div class="pop-fill" style="width:${d.popularity}%"></div></div>
+    </div>`;
+}
+
+/* ---- filtering & sorting ---- */
+function getFiltered() {
+  const q    = document.getElementById("search").value.toLowerCase();
+  const cat  = document.getElementById("filterCat").value;
+  const diet = document.getElementById("filterDiet").value;
+  const rid  = document.getElementById("filterRest").value;
+  const sort = document.getElementById("sortBy").value;
+
+  let list = allDishes.filter(d => {
+    if (cat && d.category !== cat) return false;
+    if (diet === "vegetarian" && !d.vegetarian) return false;
+    if (diet === "vegan" && !d.vegan) return false;
+    if (diet === "gf" && !d.gluten_free) return false;
+    if (rid && d.restaurant_id !== rid) return false;
+    if (q) {
+      const restName = (restMap[d.restaurant_id]?.name || "").toLowerCase();
+      const tagStr   = d.tags.join(" ").toLowerCase();
+      const allStr   = d.allergens.join(" ").toLowerCase();
+      if (!(d.name.toLowerCase().includes(q) || restName.includes(q) ||
+            tagStr.includes(q) || allStr.includes(q) || d.category.includes(q)))
+        return false;
+    }
+    return true;
+  });
+
+  const cmp = {
+    "name":       (a,b) => a.name.localeCompare(b.name),
+    "price-asc":  (a,b) => a.price - b.price,
+    "price-desc": (a,b) => b.price - a.price,
+    "popularity": (a,b) => b.popularity - a.popularity,
+    "calories":   (a,b) => a.calories - b.calories,
+  };
+  list.sort(cmp[sort] || cmp["name"]);
+  return list;
+}
+
+function render() {
+  const list  = getFiltered();
+  const grid  = document.getElementById("grid");
+  const empty = document.getElementById("empty");
+  const stats = document.getElementById("stats");
+
+  grid.innerHTML  = list.map(renderCard).join("");
+  empty.hidden    = list.length > 0;
+
+  const vegCount  = list.filter(d => d.vegetarian).length;
+  const gfCount   = list.filter(d => d.gluten_free).length;
+  const avgPrice  = list.length ? Math.round(list.reduce((s,d) => s + d.price, 0) / list.length) : 0;
+  const restCount = new Set(list.map(d => d.restaurant_id)).size;
+
+  stats.innerHTML =
+    `<span>Showing <b>${list.length}</b> of ${allDishes.length} dishes</span>` +
+    `<span><b>${restCount}</b> restaurants</span>` +
+    `<span><b>${vegCount}</b> vegetarian</span>` +
+    `<span><b>${gfCount}</b> gluten-free</span>` +
+    `<span>Avg price <b>${avgPrice} EGP</b></span>`;
+}
+
+/* ---- init ---- */
+(() => {
+  allDishes = RAW_DISHES.map(parseDish);
+  for (const r of RAW_RESTAURANTS) restMap[r.restaurant_id] = r;
+
+  // populate restaurant dropdown
+  const sel = document.getElementById("filterRest");
+  RAW_RESTAURANTS
+    .slice()
+    .sort((a,b) => a.name.localeCompare(b.name))
+    .forEach(r => {
+      const opt = document.createElement("option");
+      opt.value = r.restaurant_id;
+      opt.textContent = `${r.name} (${r.cuisine})`;
+      sel.appendChild(opt);
+    });
+
+  render();
+
+  // event listeners (debounced search)
+  let timer;
+  document.getElementById("search").addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(render, 150);
+  });
+  for (const id of ["filterCat","filterDiet","filterRest","sortBy"])
+    document.getElementById(id).addEventListener("change", render);
+})();
+</script>
+</body>
+</html>

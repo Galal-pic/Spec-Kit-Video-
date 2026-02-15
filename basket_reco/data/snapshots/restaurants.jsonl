@@ -1,0 +1,25 @@
+{"restaurant_id": "rest_000", "name": "Al Kitchen #1", "cuisine": "Egyptian", "price_tier": 3, "min_order": 80, "delivery_fee": 10, "avg_delivery_mins": 34, "open_now": 1}
+{"restaurant_id": "rest_001", "name": "Abu Cucina #2", "cuisine": "Italian", "price_tier": 3, "min_order": 50, "delivery_fee": 20, "avg_delivery_mins": 44, "open_now": 1}
+{"restaurant_id": "rest_002", "name": "Abu Kitchen #3", "cuisine": "Indian", "price_tier": 1, "min_order": 50, "delivery_fee": 25, "avg_delivery_mins": 53, "open_now": 1}
+{"restaurant_id": "rest_003", "name": "Uncle Sushi Bar #4", "cuisine": "Sushi", "price_tier": 2, "min_order": 0, "delivery_fee": 0, "avg_delivery_mins": 45, "open_now": 1}
+{"restaurant_id": "rest_004", "name": "Grand Burger Co. #5", "cuisine": "Burgers", "price_tier": 1, "min_order": 50, "delivery_fee": 15, "avg_delivery_mins": 45, "open_now": 1}
+{"restaurant_id": "rest_005", "name": "Khan Kitchen #6", "cuisine": "Levantine", "price_tier": 2, "min_order": 80, "delivery_fee": 10, "avg_delivery_mins": 35, "open_now": 1}
+{"restaurant_id": "rest_006", "name": "Abu Green Kitchen #7", "cuisine": "Healthy", "price_tier": 3, "min_order": 100, "delivery_fee": 30, "avg_delivery_mins": 44, "open_now": 1}
+{"restaurant_id": "rest_007", "name": "Al Bakery #8", "cuisine": "Desserts", "price_tier": 3, "min_order": 50, "delivery_fee": 10, "avg_delivery_mins": 44, "open_now": 1}
+{"restaurant_id": "rest_008", "name": "Beit Kitchen #9", "cuisine": "Egyptian", "price_tier": 1, "min_order": 50, "delivery_fee": 10, "avg_delivery_mins": 28, "open_now": 1}
+{"restaurant_id": "rest_009", "name": "Beit Ristorante #10", "cuisine": "Italian", "price_tier": 2, "min_order": 80, "delivery_fee": 15, "avg_delivery_mins": 37, "open_now": 1}
+{"restaurant_id": "rest_010", "name": "Uncle Palace #11", "cuisine": "Indian", "price_tier": 2, "min_order": 0, "delivery_fee": 0, "avg_delivery_mins": 45, "open_now": 1}
+{"restaurant_id": "rest_011", "name": "Sultan Zen Kitchen #12", "cuisine": "Sushi", "price_tier": 3, "min_order": 100, "delivery_fee": 20, "avg_delivery_mins": 25, "open_now": 1}
+{"restaurant_id": "rest_012", "name": "Grand Grill #13", "cuisine": "Burgers", "price_tier": 1, "min_order": 100, "delivery_fee": 30, "avg_delivery_mins": 38, "open_now": 1}
+{"restaurant_id": "rest_013", "name": "Grand Mezze House #14", "cuisine": "Levantine", "price_tier": 3, "min_order": 50, "delivery_fee": 30, "avg_delivery_mins": 25, "open_now": 1}
+{"restaurant_id": "rest_014", "name": "Fresh Bowl #15", "cuisine": "Healthy", "price_tier": 1, "min_order": 80, "delivery_fee": 20, "avg_delivery_mins": 22, "open_now": 1}
+{"restaurant_id": "rest_015", "name": "Royal Patisserie #16", "cuisine": "Desserts", "price_tier": 1, "min_order": 50, "delivery_fee": 15, "avg_delivery_mins": 26, "open_now": 1}
+{"restaurant_id": "rest_016", "name": "Grand Table #17", "cuisine": "Egyptian", "price_tier": 3, "min_order": 100, "delivery_fee": 25, "avg_delivery_mins": 53, "open_now": 1}
+{"restaurant_id": "rest_017", "name": "Little Osteria #18", "cuisine": "Italian", "price_tier": 1, "min_order": 0, "delivery_fee": 10, "avg_delivery_mins": 21, "open_now": 1}
+{"restaurant_id": "rest_018", "name": "Sultan Palace #19", "cuisine": "Indian", "price_tier": 3, "min_order": 80, "delivery_fee": 0, "avg_delivery_mins": 45, "open_now": 1}
+{"restaurant_id": "rest_019", "name": "Al Sushi Bar #20", "cuisine": "Sushi", "price_tier": 2, "min_order": 100, "delivery_fee": 20, "avg_delivery_mins": 55, "open_now": 1}
+{"restaurant_id": "rest_020", "name": "Fresh Burger Joint #21", "cuisine": "Burgers", "price_tier": 3, "min_order": 80, "delivery_fee": 25, "avg_delivery_mins": 28, "open_now": 1}
+{"restaurant_id": "rest_021", "name": "The Kitchen #22", "cuisine": "Levantine", "price_tier": 3, "min_order": 0, "delivery_fee": 15, "avg_delivery_mins": 33, "open_now": 1}
+{"restaurant_id": "rest_022", "name": "Khan Fit Kitchen #23", "cuisine": "Healthy", "price_tier": 1, "min_order": 100, "delivery_fee": 25, "avg_delivery_mins": 50, "open_now": 1}
+{"restaurant_id": "rest_023", "name": "Chef Cafe #24", "cuisine": "Desserts", "price_tier": 2, "min_order": 50, "delivery_fee": 25, "avg_delivery_mins": 43, "open_now": 1}
+{"restaurant_id": "rest_024", "name": "Chef Grill #25", "cuisine": "Egyptian", "price_tier": 1, "min_order": 100, "delivery_fee": 25, "avg_delivery_mins": 23, "open_now": 1}

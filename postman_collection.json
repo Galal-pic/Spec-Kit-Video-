@@ -1,0 +1,843 @@
+{
+	"info": {
+		"_postman_id": "basket-reco-api-collection",
+		"name": "Basket Recommender API",
+		"description": "Collection for testing the Basket Recommender API.\n\nStart the server first:\n```\ncd C:\\SIA\\speckit-tool\n.venv\\Scripts\\python -m uvicorn basket_reco.app.server:app --reload --port 8000\n```\n\nAll requests work in offline mode (no OpenAI key needed).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Health & Setup",
+			"item": [
+				{
+					"name": "Health Check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Status is ok', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.status).to.eql('ok');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/health",
+							"host": ["{{base_url}}"],
+							"path": ["health"]
+						},
+						"description": "Verify the server is running and healthy."
+					}
+				},
+				{
+					"name": "OpenAPI Docs (Swagger)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/docs",
+							"host": ["{{base_url}}"],
+							"path": ["docs"]
+						},
+						"description": "Open in browser to see interactive Swagger UI."
+					}
+				},
+				{
+					"name": "OpenAPI Schema JSON",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/openapi.json",
+							"host": ["{{base_url}}"],
+							"path": ["openapi.json"]
+						},
+						"description": "Raw OpenAPI JSON schema for the API."
+					}
+				}
+			]
+		},
+		{
+			"name": "Chat - Happy Path",
+			"item": [
+				{
+					"name": "Standard Group Order (4 people, mixed diet)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response has text', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.response).to.be.a('string');",
+									"    pm.expect(json.response.length).to.be.above(10);",
+									"});",
+									"",
+									"pm.test('Has debug info', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.debug).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('Response mentions cost or EGP', function () {",
+									"    var json = pm.response.json();",
+									"    var r = json.response.toLowerCase();",
+									"    pm.expect(r).to.satisfy(function(s) {",
+									"        return s.includes('egp') || s.includes('cost') || s.includes('total') || s.includes('infeasible') || s.includes('budget');",
+									"    });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"4 people, 2 vegetarian, 1 gluten allergy, budget 400 EGP\",\n    \"session_id\": \"test-standard\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Standard group order: 4 people with 2 vegetarians and 1 gluten allergy. Budget 400 EGP. Single restaurant preferred."
+					}
+				},
+				{
+					"name": "Solo Order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response is non-empty', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.response.length).to.be.above(10);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"Just me, budget 200 EGP\",\n    \"session_id\": \"test-solo\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Simple solo order with a 200 EGP budget."
+					}
+				},
+				{
+					"name": "Large Group, High Budget",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Solution returned', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.response.length).to.be.above(10);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"6 people, budget 1000 EGP, any restaurant is fine\",\n    \"session_id\": \"test-large\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Large group with generous budget. Multiple restaurants allowed."
+					}
+				},
+				{
+					"name": "All Vegetarian Group",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response returned', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.response).to.be.a('string');",
+									"    pm.expect(json.response.length).to.be.above(10);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"3 people, 3 vegetarian, budget 500 EGP\",\n    \"session_id\": \"test-all-veg\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Entire group is vegetarian."
+					}
+				},
+				{
+					"name": "Couple Order with Desserts",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"2 people, budget 350 EGP, one restaurant\",\n    \"session_id\": \"test-couple\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Simple couple dinner order from a single restaurant."
+					}
+				}
+			]
+		},
+		{
+			"name": "Chat - Edge Cases",
+			"item": [
+				{
+					"name": "Impossible Budget (should be infeasible)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response explains infeasibility', function () {",
+									"    var json = pm.response.json();",
+									"    var r = json.response.toLowerCase();",
+									"    pm.expect(r).to.satisfy(function(s) {",
+									"        return s.includes('infeasible') || s.includes('sorry') || s.includes('unable') || s.includes('not possible') || s.includes('budget') || s.includes('cannot');",
+									"    });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"4 people, budget 10 EGP\",\n    \"session_id\": \"test-impossible\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Budget of 10 EGP for 4 people is impossible. Should return an infeasible result with suggestions."
+					}
+				},
+				{
+					"name": "Tight Budget with Dietary Restrictions",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Got a response', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.response.length).to.be.above(5);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"4 people, 3 vegetarian, 1 gluten allergy, budget 150 EGP\",\n    \"session_id\": \"test-tight\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Very tight budget combined with strict dietary restrictions. May be infeasible."
+					}
+				},
+				{
+					"name": "Empty Text (400 Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test('Error detail present', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.detail).to.eql('Empty request text');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"   \",\n    \"session_id\": \"test-empty\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Empty/whitespace text should return 400 Bad Request."
+					}
+				},
+				{
+					"name": "Missing Body (422 Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 422', function () {",
+									"    pm.response.to.have.status(422);",
+									"});",
+									"",
+									"pm.test('Validation error returned', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.detail).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Missing required 'text' field should return 422 Validation Error."
+					}
+				},
+				{
+					"name": "No Content-Type Header (422 Error)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status is error', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([400, 415, 422]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "not json at all"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Sending plain text without JSON Content-Type header."
+					}
+				},
+				{
+					"name": "No Budget Specified (uses default 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response returned', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.response.length).to.be.above(10);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"3 people, 1 vegetarian\",\n    \"session_id\": \"test-no-budget\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "No budget mentioned - app should use the default 400 EGP."
+					}
+				},
+				{
+					"name": "Single Person, No Constraints",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"order food for me\",\n    \"session_id\": \"test-minimal\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Minimal input - 1 person, no dietary needs, default budget."
+					}
+				}
+			]
+		},
+		{
+			"name": "Chat - Session Tracking",
+			"item": [
+				{
+					"name": "Session - First Request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Store response for comparison",
+									"pm.collectionVariables.set('first_response', pm.response.json().response);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"2 people, budget 300 EGP\",\n    \"session_id\": \"session-abc-123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "First request in a session. Uses a specific session_id."
+					}
+				},
+				{
+					"name": "Session - Second Request (same session)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Got a response', function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.response.length).to.be.above(5);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"3 people, 1 vegetarian, budget 500 EGP\",\n    \"session_id\": \"session-abc-123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Second request using the same session_id. Server tracks both requests internally."
+					}
+				},
+				{
+					"name": "Session - Default ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"2 people, budget 400 EGP\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "No session_id provided - should default to 'default'."
+					}
+				}
+			]
+		},
+		{
+			"name": "Chat - Dietary Scenarios",
+			"item": [
+				{
+					"name": "Vegan Group",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"3 people, all vegetarian, budget 600 EGP\",\n    \"session_id\": \"test-vegan\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "All 3 people are vegetarian. Tests that all mains and shared items respect the constraint."
+					}
+				},
+				{
+					"name": "Mixed Allergies (Gluten + Dairy)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"4 people, 1 gluten allergy, 1 vegetarian, budget 500 EGP\",\n    \"session_id\": \"test-allergies\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Group with mixed dietary needs: gluten allergy and vegetarian. Tests shared item safety."
+					}
+				},
+				{
+					"name": "Multiple Restaurant Preference",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"5 people, 2 vegetarian, budget 800 EGP, prefer multiple restaurants\",\n    \"session_id\": \"test-multi-rest\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Explicitly requests multiple restaurants. Tests multi-restaurant solving path."
+					}
+				}
+			]
+		},
+		{
+			"name": "Performance",
+			"item": [
+				{
+					"name": "Response Time Check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response time under 15s', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(15000);",
+									"});",
+									"",
+									"pm.test('Response time logged', function () {",
+									"    console.log('Response time: ' + pm.response.responseTime + 'ms');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"text\": \"4 people, 2 vegetarian, budget 400 EGP\",\n    \"session_id\": \"test-perf\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": ["{{base_url}}"],
+							"path": ["chat"]
+						},
+						"description": "Measures response time. Solver has 10s timeout, so total should be under 15s."
+					}
+				}
+			]
+		}
+	]
+}
