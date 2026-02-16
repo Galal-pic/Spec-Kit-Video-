@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -5,10 +6,28 @@ dist/
 build/
 .venv/
 venv/
-.env
-*.db
-*.sqlite
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Database files
+*.db
+*.sqlite
+
+# Log files
 *.log
+
+# Universal patterns
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+
+# IDE
+.vscode/
+.idea/

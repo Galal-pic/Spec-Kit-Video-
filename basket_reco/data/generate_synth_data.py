@@ -10,7 +10,6 @@ import argparse
 import json
 import random
 import sqlite3
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -470,7 +469,7 @@ def main() -> None:
 
     print(f"Generated {len(restaurants)} restaurants and {len(dishes)} dishes")
     print(f"SQLite DB: {args.output}")
-    print(f"JSONL snapshots: basket_reco/data/snapshots/")
+    print("JSONL snapshots: basket_reco/data/snapshots/")
 
 
 if __name__ == "__main__":

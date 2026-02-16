@@ -19,7 +19,6 @@ from basket_reco.schemas import (
     Restaurant,
 )
 from basket_reco.utils.logging import get_logger
-from basket_reco.utils.validation import is_dish_safe_for_person
 
 log = get_logger(__name__)
 

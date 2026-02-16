@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import json
+import sqlite3
 from typing import Any
 
+from basket_reco.config import settings
 from langgraph.graph import END, START, StateGraph
 
 from basket_reco.db.menu_store import MenuStore
@@ -58,23 +59,74 @@ def retrieve_candidates_node(state: GraphState) -> dict[str, Any]:
     debug: dict[str, Any] = state.get("debug", {})
     db_path = debug.get("db_path", "./menu.db")
 
+    # Edge case handling (T022)
     if request is None:
         return {"candidates": [], "error": state.get("error", "No request parsed")}
+    if request.group_size == 0 or request.total_budget <= 0:
+        return {
+            "candidates": [],
+            "error": "Invalid request: group_size must be > 0 and total_budget must be > 0",
+            "debug": debug,
+        }
 
     try:
         with MenuStore(db_path) as store:
-            candidates = store.get_candidate_dishes(request, top_k_restaurants=10)
-    except Exception as e:
-        log.error("DB query failed: %s", e)
+            # Use default (reads from settings.TOP_K_RESTAURANTS) - T015
+            candidates = store.get_candidate_dishes(request)
+            # Populate restaurant_meta in state (T017)
+            rest_ids = list({d.restaurant_id for d in candidates})
+            restaurant_meta = store.get_restaurant_metadata(rest_ids)
+
+            # Zero-candidate diagnostics (T020) — must be inside with block
+            if not candidates:
+                diagnostic = "no_matching_restaurants"
+                all_restaurants = store.get_all_restaurants()
+                open_restaurants = [r for r in all_restaurants if r.open_now]
+                if not open_restaurants:
+                    diagnostic = "no_open_restaurants"
+                elif all(r.min_order > request.total_budget for r in open_restaurants):
+                    diagnostic = "all_restaurants_exceed_budget"
+                elif settings.ALLERGEN_FILTER_ENABLED:
+                    diagnostic = "no_allergen_safe_dishes"
+
+                log.info("Zero candidates: %s", diagnostic)
+                return {
+                    "candidates": [],
+                    "error": diagnostic,
+                    "debug": {**debug, "retrieval_diagnostic": diagnostic},
+                }
+
+            debug["candidate_count"] = len(candidates)
+            debug["candidate_restaurants"] = list({d.restaurant_id for d in candidates})
+            return {"candidates": candidates, "restaurant_meta": restaurant_meta, "debug": debug}
+    except FileNotFoundError as e:
+        log.error("Database file not found: %s", e)
         return {
             "candidates": [],
-            "error": f"Database error: {e}",
+            "error": f"database_not_found: {db_path}",
             "debug": {**debug, "db_error": str(e)},
         }
-
-    debug["candidate_count"] = len(candidates)
-    debug["candidate_restaurants"] = list({d.restaurant_id for d in candidates})
-    return {"candidates": candidates, "debug": debug}
+    except sqlite3.OperationalError as e:
+        log.error("Database operational error: %s", e)
+        return {
+            "candidates": [],
+            "error": f"database_error: {e}",
+            "debug": {**debug, "db_error": str(e)},
+        }
+    except sqlite3.DatabaseError as e:
+        log.error("Database error: %s", e)
+        return {
+            "candidates": [],
+            "error": f"database_error: {e}",
+            "debug": {**debug, "db_error": str(e)},
+        }
+    except Exception as e:
+        log.error("Unexpected error in retrieve_candidates_node: %s", e)
+        return {
+            "candidates": [],
+            "error": f"database_error: {e}",
+            "debug": {**debug, "db_error": str(e)},
+        }
 
 
 def solve_basket_node(state: GraphState) -> dict[str, Any]:
@@ -82,7 +134,6 @@ def solve_basket_node(state: GraphState) -> dict[str, Any]:
     request = state.get("request")
     candidates = state.get("candidates", [])
     debug: dict[str, Any] = state.get("debug", {})
-    db_path = debug.get("db_path", "./menu.db")
 
     if request is None or not candidates:
         return {
@@ -95,13 +146,8 @@ def solve_basket_node(state: GraphState) -> dict[str, Any]:
             "debug": debug,
         }
 
-    # Load restaurant metadata
-    rest_ids = list({d.restaurant_id for d in candidates})
-    try:
-        with MenuStore(db_path) as store:
-            restaurant_meta = store.get_restaurant_metadata(rest_ids)
-    except Exception:
-        restaurant_meta = {}
+    # Read restaurant_meta from state (T018) - no second DB connection
+    restaurant_meta = state.get("restaurant_meta") or {}
 
     solution = solve_basket(request, candidates, restaurant_meta)
     debug["solver_feasible"] = solution.feasible
@@ -286,10 +332,12 @@ def run_graph_offline(
     """
     debug: dict[str, Any] = {"db_path": db_path, "parsed_request": request.model_dump()}
 
-    # Retrieve candidates
+    # Retrieve candidates and restaurant metadata in single connection
     try:
         with MenuStore(db_path) as store:
-            candidates = store.get_candidate_dishes(request, top_k_restaurants=10)
+            candidates = store.get_candidate_dishes(request)
+            rest_ids = list({d.restaurant_id for d in candidates})
+            restaurant_meta = store.get_restaurant_metadata(rest_ids)
     except Exception as e:
         return {
             "response_text": f"Database error: {e}",
@@ -298,14 +346,6 @@ def run_graph_offline(
         }
 
     debug["candidate_count"] = len(candidates)
-
-    # Get restaurant metadata
-    rest_ids = list({d.restaurant_id for d in candidates})
-    try:
-        with MenuStore(db_path) as store:
-            restaurant_meta = store.get_restaurant_metadata(rest_ids)
-    except Exception:
-        restaurant_meta = {}
 
     # Solve
     solution = solve_basket(request, candidates, restaurant_meta)
@@ -319,5 +359,6 @@ def run_graph_offline(
         "solution": solution,
         "request": request,
         "candidates": candidates,
+        "restaurant_meta": restaurant_meta,
         "debug": debug,
     }
