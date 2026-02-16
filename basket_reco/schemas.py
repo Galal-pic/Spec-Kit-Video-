@@ -88,6 +88,7 @@ class Restaurant(BaseModel):
     delivery_fee: int
     avg_delivery_mins: int
     open_now: bool = True
+    score: float = 0.0  # For ranking purposes
 
 
 class Dish(BaseModel):

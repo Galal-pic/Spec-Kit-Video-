@@ -27,6 +27,7 @@ class Settings:
     MAX_CANDIDATES: int = int(os.getenv("MAX_CANDIDATES", "200"))
     DIET_COVERAGE_WEIGHT: int = int(os.getenv("DIET_COVERAGE_WEIGHT", "25"))
     TAG_MATCH_BONUS: int = int(os.getenv("TAG_MATCH_BONUS", "15"))
+    SPICY_MATCH_BONUS: int = int(os.getenv("SPICY_MATCH_BONUS", "10"))
     ALLERGEN_FILTER_ENABLED: bool = os.getenv("ALLERGEN_FILTER_ENABLED", "true").lower() == "true"
 
     @property
